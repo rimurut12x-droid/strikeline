@@ -11,6 +11,8 @@ import { marketState, minOutput, quoteSwap } from "../../shared/pm-amm-helpers";
 import { attachMemos, COLLATERAL, fetchBoard, fetchPyth, KEEPER, solscanAcc, solscanTx, type BoardMarket } from "./data";
 
 const RPC = import.meta.env.VITE_RPC ?? DEVNET_RPC;
+/** Collateral label: devnet mUSDC, or "tUSD" when running on a rehearsal mint. */
+const UNIT = import.meta.env.VITE_COLLATERAL ? "tUSD" : "mUSDC";
 const pct = (p: number) => `${(p * 100).toFixed(1)}%`;
 const usd = (x: number, dp = 2) => `$${x.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
 const DEFAULT_VOL: Record<Asset, number> = { SOL: 0.7, BTC: 0.5, ETH: 0.65 };
@@ -23,6 +25,8 @@ function useNow(ms = 1000) {
   }, [ms]);
   return t;
 }
+
+const gap = (s: number) => (s < 120 ? `${s}s` : s < 7200 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
 
 function left(secs: number) {
   if (secs <= 0) return "expired";
@@ -127,7 +131,7 @@ export function App() {
       const amount = Math.round(size * 1e6);
       const q = quoteSwap(fresh, dir, amount);
       const sig = await wallet.client.send.swap(m.pda, dir, amount, minOutput(q));
-      setToast({ text: `Bought ${(q.out / 1e6).toFixed(2)} ${dir === "usdcToYes" ? "YES" : "NO"} for ${size} mUSDC`, sig });
+      setToast({ text: `Bought ${(q.out / 1e6).toFixed(2)} ${dir === "usdcToYes" ? "YES" : "NO"} for ${size} ${UNIT}`, sig });
       await Promise.all([wallet.refresh(), loadBoard()]);
       loadPositions();
     } catch (e) {
@@ -196,7 +200,7 @@ export function App() {
             Ticket
             {[5, 10, 25, 50].map((s) => (
               <button key={s} className={s === size ? "on" : ""} onClick={() => setSize(s)}>
-                {s} mUSDC
+                {s} {UNIT}
               </button>
             ))}
           </div>
@@ -294,6 +298,19 @@ export function App() {
           <h2>Settled by Pyth</h2>
           <span className="muted small">each row = one resolve transaction carrying its own receipt memo</span>
         </div>
+        {settled.length > 0 && (() => {
+          // Track record of the LISTING odds (on-chain initialPriceBps) against outcomes.
+          // Brier score: mean (p - outcome)^2. A 50/50 seed always scores 0.25; lower is better.
+          const brier = settled.reduce((a, m) => a + (m.account.initialPriceBps / 10_000 - (m.account.winningSide === 1 ? 1 : 0)) ** 2, 0) / settled.length;
+          const yes = settled.filter((m) => m.account.winningSide === 1).length;
+          return (
+            <div className="record">
+              <span><b>{settled.length}</b> settled</span>
+              <span><b>{yes}</b> YES · <b>{settled.length - yes}</b> NO</span>
+              <span>listing-odds Brier <b className="fairc">{brier.toFixed(3)}</b> <span className="muted">vs 0.250 for a 50/50 seed</span></span>
+            </div>
+          );
+        })()}
         {settled.length === 0 && <div className="empty">Nothing settled yet.</div>}
         {settled.length > 0 && (
           <table>
@@ -308,7 +325,7 @@ export function App() {
               </tr>
             </thead>
             <tbody>
-              {settled.slice(0, 30).map((m) => {
+              {settled.slice(0, 12).map((m) => {
                 const r = m.receipt;
                 const won = m.account.winningSide === 1 ? "YES" : "NO";
                 const pos = positions[m.key];
@@ -328,7 +345,7 @@ export function App() {
                     <td className="r small">
                       {r ? (
                         <>
-                          +{r.pt - r.end}s after expiry
+                          +{gap(r.pt - r.end)} after expiry{r.late && <span className="bad"> · late</span>}
                           <div className="muted">slot {r.slot.toLocaleString("en-US")}</div>
                         </>
                       ) : (
@@ -390,7 +407,7 @@ export function App() {
 
       <footer>
         <span>
-          Solana <b>devnet</b> only · play money (mUSDC) · keeper{" "}
+          Solana <b>devnet</b> only · play money ({UNIT}) · keeper{" "}
           <a href={solscanAcc(KEEPER.toBase58())} target="_blank" rel="noreferrer">
             {KEEPER.toBase58().slice(0, 4)}…{KEEPER.toBase58().slice(-4)}
           </a>{" "}
@@ -447,7 +464,7 @@ function WalletBar({ wallet }: { wallet: ReturnType<typeof useBurnerWallet> }) {
         <div>
           {wallet.status === "ready" && wallet.balances && (
             <>
-              <b>{wallet.balances.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b> mUSDC · {wallet.balances.sol.toFixed(3)} SOL
+              <b>{wallet.balances.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b> {UNIT} · {wallet.balances.sol.toFixed(3)} SOL
             </>
           )}
           {wallet.status === "funding" && "funding from the pm-AMM faucet…"}

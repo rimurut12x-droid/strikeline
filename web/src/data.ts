@@ -93,21 +93,31 @@ function parseListing(memo: string, sig: string): Listing | null {
  * Attach listing memos and settlement receipts by reading each market's transactions.
  * Only markets we have not scanned yet hit the RPC; results are cached in localStorage.
  */
-export async function attachMemos(connection: Connection, markets: BoardMarket[], max = 8): Promise<void> {
+export async function attachMemos(connection: Connection, markets: BoardMarket[], max = 16): Promise<void> {
   const cache = loadCache();
+  // only what the page shows: open markets + the 12 most recent settlements
+  const resolvedRecent = new Set(markets.filter((m) => m.state.resolved).sort((a, b) => b.endTs - a.endTs).slice(0, 12).map((m) => m.key));
   const todo = markets
+    .filter((m) => !m.state.resolved || resolvedRecent.has(m.key))
     .filter((m) => {
       const c = cache[m.key];
       if (!c) return true;
       if (m.state.resolved && !c.scannedResolved) return true;
       return false;
     })
+    .sort((a, b) => Number(a.state.resolved) - Number(b.state.resolved) || b.endTs - a.endTs)
     .slice(0, max);
   for (const m of todo) {
     if (max === 0) break;
     try {
-      const sigs = await connection.getSignaturesForAddress(m.pda, { limit: 25 });
-      const ok = sigs.filter((s) => !s.err).map((s) => s.signature);
+      const sigs = (await connection.getSignaturesForAddress(m.pda, { limit: 100 })).filter((s) => !s.err);
+      // newest first: the listing is the oldest signature, the resolve tx is at/after endTs.
+      // Skip the nudges and trades in between.
+      const pick = new Set<string>();
+      const entry0 = cache[m.key];
+      if (!entry0?.listing && sigs.length) pick.add(sigs[sigs.length - 1].signature);
+      if (m.state.resolved) sigs.filter((s) => (s.blockTime ?? 0) >= m.endTs).slice(-4).forEach((s) => pick.add(s.signature));
+      const ok = [...pick];
       const txs = await connection.getTransactions(ok, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
       const entry = (cache[m.key] ??= {});
       txs.forEach((tx, i) => {
