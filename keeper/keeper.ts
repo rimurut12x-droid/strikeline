@@ -134,8 +134,11 @@ class Keeper {
     return { sol: lamports / LAMPORTS_PER_SOL, usdc };
   }
 
+  lastFaucet = 0;
   async tryFaucet() {
     if (!IS_MUSDC) return;
+    if (Date.now() - this.lastFaucet < 10 * 60_000) return; // 1 claim / wallet / hour; ask at most every 10 min
+    this.lastFaucet = Date.now();
     try {
       const res = await fetch(`${PM_AMM_APP}/api/faucet`, {
         method: "POST",
