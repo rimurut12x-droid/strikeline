@@ -60,6 +60,7 @@ const ONCE = process.argv.includes("--once");
 /** Collateral: devnet mUSDC by default. COLLATERAL_MINT lets you rehearse with your own 6-dp test mint. */
 const COLLATERAL = new PublicKey(env("COLLATERAL_MINT", USDC_MINT.toBase58()));
 const IS_MUSDC = COLLATERAL.equals(USDC_MINT);
+const UNIT = IS_MUSDC ? "mUSDC" : "tUSD";
 const MIN_SECS = Number(env("MIN_SECS", "0")); // rehearsal: list markets this many seconds out instead of on the grid
 
 const TARGETS: Record<number, number[]> = { 1: [0.5], 2: [0.65, 0.35], 3: [0.75, 0.5, 0.25], 4: [0.8, 0.6, 0.4, 0.2], 5: [0.85, 0.67, 0.5, 0.33, 0.15] };
@@ -189,7 +190,7 @@ class Keeper {
       }
       const bal = await this.balances();
       if (bal.sol < 0.06 || bal.usdc < DEPOSIT) {
-        log(`skip listing ${asset}: low funds (${bal.sol.toFixed(3)} SOL, ${bal.usdc} mUSDC)`);
+        log(`skip listing ${asset}: low funds (${bal.sol.toFixed(3)} SOL, ${bal.usdc} ${UNIT})`);
         if (bal.usdc < DEPOSIT) await this.tryFaucet();
         return;
       }
@@ -273,7 +274,7 @@ class Keeper {
         const to = priceAfterBuy(m, dir, amount);
         t.nudges.push({ ts: now(), dir, usdc: amount / 1e6, from: s.price, to, fair, sig });
         saveState(this.state);
-        log(`NUDGE ${t.asset}>${t.strike}: pool ${(s.price * 100).toFixed(1)}% → ${(to * 100).toFixed(1)}% (fair ${(fair * 100).toFixed(1)}%) with ${(amount / 1e6).toFixed(2)} mUSDC`);
+        log(`NUDGE ${t.asset}>${t.strike}: pool ${(s.price * 100).toFixed(1)}% → ${(to * 100).toFixed(1)}% (fair ${(fair * 100).toFixed(1)}%) with ${(amount / 1e6).toFixed(2)} ${UNIT}`);
       } catch (e) {
         log(`nudge ${t.pda} failed:`, (e as Error).message);
       }
@@ -362,7 +363,7 @@ class Keeper {
   async run() {
     log(`keeper ${this.me.toBase58()} on ${RPC}`);
     const b = await this.balances();
-    log(`balance ${b.sol.toFixed(3)} SOL · ${b.usdc} mUSDC · ladders ${LADDERS.map((l) => `${l.asset}x${l.n}`).join(" ")} · expiry grid ${ROUND_MINS} min`);
+    log(`balance ${b.sol.toFixed(3)} SOL · ${b.usdc} ${UNIT} · ladders ${LADDERS.map((l) => `${l.asset}x${l.n}`).join(" ")} · expiry grid ${ROUND_MINS} min`);
     if (b.usdc < DEPOSIT) await this.tryFaucet();
     for (;;) {
       try {

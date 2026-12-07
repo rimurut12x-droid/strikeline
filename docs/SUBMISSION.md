@@ -19,7 +19,7 @@ Main track (Perps and Prediction Markets). Bounty: Best use of the pm-AMM by PRE
 
 **Links**
 - GitHub: https://github.com/rimurut12x-droid/strikeline
-- Live demo (devnet, burner wallets, one-tap trading): <!-- LIVE URL -->
+- Live demo (devnet, burner wallets, one-tap trading): https://rimurut12x-droid.github.io/strikeline/
 - Video: <!-- VIDEO -->
 
 **X / Twitter**

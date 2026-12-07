@@ -131,8 +131,10 @@ export async function attachMemos(connection: Connection, markets: BoardMarket[]
       if (m.state.resolved) entry.scannedResolved = true;
       saveCache(cache);
     } catch {
-      break; // rate-limited: try again next poll
+      // rate-limited: back off a little, the next poll retries this market
+      await new Promise((r) => setTimeout(r, 1500));
     }
+    await new Promise((r) => setTimeout(r, 250)); // stay under the public devnet RPC limit
   }
   for (const m of markets) {
     const c = cache[m.key];

@@ -12,6 +12,8 @@ Strikeline fixes all three steps:
 | **Trade** | pool drifts until an arbitrageur shows up | keeper re-prices every 15 s and trades half the gap back when a pool is more than 4 points off fair |
 | **Settle** | the creator picks a winner | first Pyth price published at or after expiry decides; price, confidence, publish time and slot are written as a memo **in the same transaction** as `resolve_market` |
 
+Live app (devnet, burner wallets, one-tap trading): https://rimurut12x-droid.github.io/strikeline/
+
 Demo video: <!-- VIDEO -->(link added after upload)
 
 Network: **Solana devnet only.** Play money (mUSDC from the pm-AMM faucet). No mainnet, no real funds.
@@ -88,6 +90,7 @@ App:
 ```bash
 npm run dev                   # http://localhost:5188
 npm run build                 # static site in web/dist
+./scripts/publish-pages.sh    # push web/dist to the gh-pages branch
 ```
 
 Every visitor gets a burner wallet funded by the pm-AMM faucet (1,000 mUSDC + a little SOL). `VITE_KEEPER` points the app at another keeper wallet.
