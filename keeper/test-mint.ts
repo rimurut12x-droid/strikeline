@@ -12,4 +12,4 @@ import { DEVNET_RPC } from "../shared/config";
   const ata = await getOrCreateAssociatedTokenAccount(conn, kp, mint, kp.publicKey);
   await mintTo(conn, kp, mint, ata.address, kp, 10_000n * 1_000_000n);
   console.log(mint.toBase58());
-})();
+})().catch(console.error);
