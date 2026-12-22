@@ -18,6 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { randomInt } from "node:crypto";
 import {
   ComputeBudgetProgram,
   Connection,
@@ -212,7 +213,7 @@ class Keeper {
   }
 
   async listOne(asset: Asset, strike: number, endTs: number, p: PythPrice, vol: number, fair: number) {
-    const id = Math.floor(Math.random() * 2 ** 48);
+    const id = randomInt(0, 2 ** 48);
     const market = this.client.marketPda(id);
     const name = marketName({ asset, strike, endTs });
     const listing = {
