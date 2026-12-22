@@ -422,7 +422,13 @@ export function App() {
       </footer>
 
       {toast && (
-        <div className={`toast ${toast.bad ? "bad" : ""}`} onClick={() => setToast(null)}>
+        <div
+          role="button"
+          tabIndex={0}
+          className={`toast ${toast.bad ? "bad" : ""}`}
+          onClick={() => setToast(null)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setToast(null); } }}
+        >
           {toast.text}
           {toast.sig && (
             <a href={solscanTx(toast.sig)} target="_blank" rel="noreferrer">
