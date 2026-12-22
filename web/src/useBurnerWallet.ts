@@ -57,6 +57,10 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
         setError(null);
         setStatus("ready");
       }
+    }).catch((err) => {
+      if (cancelled) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setStatus("error");
     });
     return () => {
       cancelled = true;
