@@ -404,5 +404,5 @@ export async function adopt(k: Keeper) {
 
 if (require.main === module) {
   const k = new Keeper();
-  (process.argv.includes("--adopt") ? adopt(k).then(() => saveState(k.state)) : Promise.resolve()).then(() => k.run());
+  void (process.argv.includes("--adopt") ? adopt(k).then(() => saveState(k.state)) : Promise.resolve()).then(() => k.run());
 }
