@@ -27,7 +27,7 @@ async function retry<T>(f: () => Promise<T>, n = 6): Promise<T> {
   }
 }
 
-(async () => {
+void (async () => {
   const conn = new Connection(process.env.RPC_URL ?? DEVNET_RPC, "confirmed");
   const client = PmAmmClient.readOnly(conn, PROGRAM_ID, USDC_MINT);
   const all = await retry(() => client.program.account.market.all([{ memcmp: { offset: 8, bytes: KEEPER.toBase58() } }]));
