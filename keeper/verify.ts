@@ -101,4 +101,4 @@ ${rows.join("\n")}
   fs.mkdirSync("docs", { recursive: true });
   fs.writeFileSync("docs/evidence.md", md);
   console.log(`markets ${markets.length}, settled ${settled}, pass ${ok}, fail ${bad}, brier ${brier.toFixed(3)}`);
-})();
+})().catch(console.error);
