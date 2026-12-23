@@ -14,4 +14,4 @@ import { DEVNET_RPC } from "../shared/config";
   await mintTo(conn, kp, mint, ata.address, kp, 1_000n * 1_000_000n);
   await sendAndConfirmTransaction(conn, new Transaction().add(SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: dest, lamports: 0.05 * LAMPORTS_PER_SOL })), [kp]);
   console.log(`sent 1000 test collateral + 0.05 SOL to ${to}`);
-})();
+})().catch(console.error);
